@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Daily Post Progress Dashboard</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; background-color: #f4f4f4; }
+        h1 { color: #333; text-align: center; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; background: white; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+        th, td { border: 1px solid #ddd; padding: 12px; text-align: left; }
+        th { background-color: #4CAF50; color: white; }
+        tr:nth-child(even) { background-color: #f2f2f2; }
+        .success { color: green; }
+        .failed { color: red; }
+        #loading { text-align: center; color: #666; }
+    </style>
+</head>
+<body>
+    <h1>Automated Post Progress</h1>
+    <p style="text-align: center;">Last updated: <span id="last-update"></span></p>
+    <div id="loading">Loading logs...</div>
+    <table id="progress-table" style="display: none;">
+        <thead>
+            <tr>
+                <th>Time</th>
+                <th>Post #</th>
+                <th>Title</th>
+                <th>Content Preview</th>
+                <th>Post ID</th>
+                <th>Status</th>
+            </tr>
+        </thead>
+        <tbody></tbody>
+    </table>
+    <script>
+        fetch('logs.json')
+            .then(response => response.json())
+            .then(data => {
+                const tableBody = document.querySelector('#progress-table tbody');
+                const lastUpdate = document.getElementById('last-update');
+                const loading = document.getElementById('loading');
+                const table = document.getElementById('progress-table');
+
+                if (data.length === 0) {
+                    tableBody.innerHTML = '<tr><td colspan="6">No logs yet. First run pending.</td></tr>';
+                } else {
+                    data.slice(-16).reverse().forEach(log => {  // Show latest 16
+                        const row = tableBody.insertRow();
+                        row.innerHTML = `
+                            <td>${new Date(log.time).toLocaleString()}</td>
+                            <td>${log.post_number}</td>
+                            <td>${log.title}</td>
+                            <td>${log.content.substring(0, 50)}...</td>
+                            <td><a href="https://x.com/any/status/${log.post_id}" target="_blank">${log.post_id}</a></td>
+                            <td class="${log.status.toLowerCase()}">${log.status}</td>
+                        `;
+                    });
+                }
+                lastUpdate.textContent = new Date(data[data.length - 1]?.time || Date.now()).toLocaleString();
+                loading.style.display = 'none';
+                table.style.display = 'table';
+            })
+            .catch(error => {
+                document.getElementById('loading').textContent = 'Error loading logs: ' + error;
+            });
+    </script>
+</body>
+</html>
